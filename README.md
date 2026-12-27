@@ -7,6 +7,7 @@
 - **인증키**는 GitHub Secrets에만 있습니다. 웹페이지와 저장소 파일에는 들어가지 않습니다.
 
 ## 배포 구조
+- 주소: https://firedata-weld.vercel.app
 - 웹페이지는 Vercel이 `public` 폴더를 그대로 공개합니다(`vercel.json`). 빌드 과정은 없습니다.
 - Vercel 프로젝트에 이 GitHub 저장소를 연결하면 `main`에 올라올 때마다 자동으로 다시 배포됩니다.
 - 자동 수집에는 저장소 **Settings → Secrets and variables → Actions**의 `DATA_GO_KR_KEY`가 필요합니다. Vercel에는 인증키를 넣지 않습니다.
