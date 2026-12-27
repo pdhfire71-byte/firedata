@@ -1,0 +1,16 @@
+{
+  "name": "firedata",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "전국 화재발생현황 분석",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "check": "node src/check.js",
+    "collect": "node src/collect.js",
+    "preview": "node src/serve.js",
+    "test": "node --test"
+  }
+}
