@@ -126,3 +126,13 @@ test('지도: 16개 시도의 경계가 끊김 없이 닫히고 이웃과 선을
   }
   for (const [k, v] of Object.entries(used)) assert.ok(v.length === 1 || (v.length === 2 && v[0] !== v[1]), k);
 });
+
+test('추이 묶음: 월·주의 하루 평균', async () => {
+  const { bin } = await import('../public/stats.js');
+  const row = (cnt) => ({ cnt, dead: 0, injured: 0, dmg: 0 });
+  const days = eachDay('20260125', '20260210').map((ymd, i) => ({ ymd, day: ymd === '20260203' ? null : row(ymd < '20260201' ? 10 : 20), prevDay: i === 0 ? null : row(5) }));
+  const m = bin(days, 'month');
+  assert.deepEqual(m.map((r) => [r.ymd, r.to, r.avg.cnt, r.sum.cnt, r.prevAvg?.cnt ?? null]), [['20260125', '20260131', 10, 70, null], ['20260201', '20260210', 20, 180, 5]]);
+  const w = bin(days, 'week');
+  assert.deepEqual(w.map((r) => [r.ymd, r.to]), [['20260125', '20260127'], ['20260128', '20260203'], ['20260204', '20260210']]);
+});

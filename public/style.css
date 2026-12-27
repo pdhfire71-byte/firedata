@@ -61,9 +61,10 @@ h2 { font-size:16px; font-weight:600; }
 .kpi:first-child .v { font-size:50px; line-height:1.1; }
 .kpi .l { color:var(--ink2); } .kpi[aria-pressed=true] .l { color:var(--ink); font-weight:600; }
 .delta { font-size:13px; } .up { color:var(--up); } .down { color:var(--down); } .flat { color:var(--ink2); }
-.trend { touch-action:pan-y; cursor:crosshair; user-select:none; }
+.trend { touch-action:pan-y; -webkit-user-select:none; cursor:crosshair; user-select:none; }
 .plot { min-height:290px; }
 .brush { fill:var(--wash); stroke:var(--series); }
+.units { margin-bottom:8px; } .units button { min-height:34px; padding:4px 14px; font-size:14px; }
 .back { min-height:28px; padding:2px 10px; font-size:13px; }
 .stack { display:flex; flex-direction:column; gap:16px; min-width:0; }
 .stack .card:last-child { flex:1; }

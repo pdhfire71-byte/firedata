@@ -27,12 +27,24 @@ export async function overview(src, { from, to }) {
     });
   };
   const old = smooth(wideBefore, prev.from, prev.to);
-  const daily = smooth(wide, from, to).map((d, i) => ({ ...d, prevAvg: old[i]?.avg ?? null }));
+  const daily = smooth(wide, from, to).map((d, i) => ({ ...d, prevAvg: old[i]?.avg ?? null, prevDay: old[i]?.day ?? null }));
   const last = [...status.keys()].sort().at(-1), cols = ['rcpt', 'prog', 'misreport', 'prank', 'selfext', 'done'];
   const top = (d, col) => { const rows = flat(d), t = groupBy(rows, col)[0]; return t ? { name: t.name, cnt: t.cnt, share: t.cnt / (total(rows).cnt || 1) } : null; };
   return { coverage: cov, current: total(flat(days)), previous: comparable ? total(flat(before)) : null, daily,
     status: last ? { ymd: last, ...status.get(last).reduce((m, r) => add(m, r, cols), Object.fromEntries(cols.map((c) => [c, 0]))) } : null,
     top: { sido: top(days, 'sido'), factor: top(factor, 'l1'), place: top(place, 'l1') } };
+}
+
+// 일별 자료를 주·월로 묶어 하루 평균을 낸다. 일부만 걸친 달도 비교할 수 있게 합계 대신 평균을 쓴다.
+// 주는 마지막 날부터 거꾸로 7일씩 끊어 최근 주가 항상 온전하게 한다. 전년은 빠진 날이 없을 때만 낸다.
+export function bin(daily, unit) {
+  const groups = new Map(), n = daily.length;
+  daily.forEach((d, i) => { const k = unit === 'month' ? d.ymd.slice(0, 6) : Math.floor((n - 1 - i) / 7); groups.has(k) ? groups.get(k).push(d) : groups.set(k, [d]); });
+  const mean = (rows) => { const sum = total(rows); return Object.fromEntries(FACT.map((c) => [c, sum[c] / rows.length])); };
+  return [...groups.values()].map((g) => {
+    const now = g.map((d) => d.day).filter(Boolean), old = g.map((d) => d.prevDay).filter(Boolean);
+    return { ymd: g[0].ymd, to: g.at(-1).ymd, sum: now.length ? total(now) : null, avg: now.length ? mean(now) : null, prevAvg: old.length === g.length ? mean(old) : null };
+  });
 }
 
 export async function region(src, { from, to, sido }) {

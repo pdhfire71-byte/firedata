@@ -1,11 +1,11 @@
 import { bars, el, hideTip, koreaMap, number, play, snapshot, table, trend } from './charts.js';
 import { openSource } from './source.js';
-import { cause, overview, region } from './stats.js';
+import { bin, cause, overview, region } from './stats.js';
 import { POPULATION_AS_OF } from './schema.js';
 
 const $ = (id) => document.getElementById(id);
 const view = $('view');
-const S = { meta: null, from: null, to: null, metric: 'cnt', sido: null, trend: 'cnt', back: null, open: new Set() };
+const S = { meta: null, from: null, to: null, metric: 'cnt', sido: null, trend: 'cnt', unit: null, back: null, open: new Set() };
 const num = (v) => Number(v).toLocaleString('ko-KR', { maximumFractionDigits: 1 });
 const pct = (v) => `${(v * 100).toFixed(1)}%`;
 // API 금액은 천원 단위로 본다
@@ -38,7 +38,16 @@ const TREND = {
 };
 const bigMoney = (k) => k >= 1e9 ? `${(k / 1e9).toFixed(2)}조원` : money(k);
 
+// 추이의 묶음. 고르지 않았으면 좁은 화면에서는 기간이 길수록 크게 묶어 선이 뭉치지 않게 한다.
+const UNITS = { month: { name: '월별', of: '월', min: 60 }, week: { name: '주별', of: '주', min: 21 }, day: { name: '일별', min: 0 } };
+const narrow = matchMedia('(max-width:600px)');
+const autoUnit = (n) => !narrow.matches ? 'day' : n > 180 ? 'month' : n > 45 ? 'week' : 'day';
+narrow.addEventListener('change', () => { if (shown === 'overview' && !S.unit) redraw(); });
+
 function overviewPage(d) {
+  const units = Object.keys(UNITS).filter((u) => d.daily.length >= UNITS[u].min);
+  const unit = units.includes(S.unit) ? S.unit : autoUnit(d.daily.length), U = UNITS[unit], daily = unit === 'day', points = daily ? d.daily : bin(d.daily, unit);
+  const hasPrev = points.some((r) => r.prevAvg);
   const c = d.current, p = d.previous, T = TREND[S.trend];
   const kpi = (k) => {
     const fmt = k === 'dmg' ? bigMoney : k === 'cnt' ? num : TREND[k].fmt;
@@ -51,6 +60,7 @@ function overviewPage(d) {
     return el('button', { cls: 'kpi', type: 'button', 'data-kpi': k, 'aria-pressed': String(S.trend === k), onclick: () => { S.trend = k; redraw(); view.querySelector(`[data-kpi=${k}]`).focus({ preventScroll: true }); } },
       el('span', { cls: 'l' }, TREND[k].label), el('span', { cls: 'v' }, number(k, c[k], fmt)), delta);
   };
+  const cell = (r) => r ? T.fmt(r[S.trend]) : '-';
   const line = el('div', { cls: 'plot' }), st = d.status;
   const stItems = st && [['오보처리', st.misreport], ['화재진행', st.prog], ['상황종료', st.done], ['자체진화', st.selfext], ['허위신고', st.prank]];
   const topRow = (label, t, href, onclick) => t && el('a', { href, onclick }, el('span', { cls: 'l' }, label), el('strong', {}, t.name), el('span', {}, `${num(t.cnt)}건 · ${pct(t.share)}`),
@@ -58,14 +68,22 @@ function overviewPage(d) {
   const key = (color, text) => el('span', {}, el('i', { style: { borderTop: `2px solid var(${color})` } }), text);
   view.replaceChildren(el('div', { cls: 'grid' }, partial(d.coverage),
     el('div', { cls: 'kpis', role: 'group', 'aria-label': '주요 지표. 누르면 아래 그래프가 바뀝니다.' }, Object.keys(TREND).map(kpi)),
-    card('', `일별 ${T.label} 추이`, '위의 지표를 누르면 그래프가 바뀌고, 그래프를 좌우로 끌면 그 기간만 확대됩니다.',
-      el('div', { cls: 'keys' }, key('--series', '7일 평균'), p || d.daily.some((r) => r.prevAvg) ? key('--compare', '전년 같은 시기') : null, key('--axis', '일별'),
+    card('', `${U.name} ${T.label} 추이`, `${daily ? '' : `각 ${unit === 'month' ? '달' : '주'}의 하루 평균입니다. `}위의 지표를 누르면 그래프가 바뀌고, 그래프를 좌우로 끌면 그 기간만 확대됩니다.`,
+      units.length > 1 && el('div', { cls: 'seg units', role: 'group', 'aria-label': '묶음 단위' }, units.map((u) => el('button', { type: 'button', 'data-unit': u, 'aria-pressed': String(u === unit), onclick: () => { S.unit = u; redraw(); view.querySelector(`[data-unit=${u}]`).focus({ preventScroll: true }); } }, UNITS[u].name))),
+      el('div', { cls: 'keys' }, key('--series', daily ? '7일 평균' : '하루 평균'), hasPrev && key('--compare', '전년 같은 시기'), daily && key('--axis', '일별'),
         S.back && el('button', { type: 'button', cls: 'back', onclick: () => { [S.from, S.to] = S.back; S.back = null; load(true); } }, '확대 전 기간으로')), line,
-      table(['날짜', ...Object.values(TREND).map((t) => t.label), `${T.label} 7일 평균`, '전년 7일 평균'], d.daily.toReversed().map((r) => [iso(r.ymd), ...Object.keys(TREND).map((k) => r.day ? TREND[k].fmt(r.day[k]) : '-'), r.avg ? T.fmt(r.avg[S.trend]) : '-', r.prevAvg ? T.fmt(r.prevAvg[S.trend]) : '-']))),
+      daily
+        ? table(['날짜', ...Object.values(TREND).map((t) => t.label), `${T.label} 7일 평균`, '전년 7일 평균'], points.toReversed().map((r) => [iso(r.ymd), ...Object.keys(TREND).map((k) => r.day ? TREND[k].fmt(r.day[k]) : '-'), cell(r.avg), cell(r.prevAvg)]))
+        : table(['기간', ...Object.values(TREND).map((t) => `${t.label} 합계`), `${T.label} 하루 평균`, '전년 하루 평균'], points.toReversed().map((r) => [`${date(r.ymd)} ~ ${date(r.to)}`, ...Object.keys(TREND).map((k) => r.sum ? TREND[k].fmt(r.sum[k]) : '-'), cell(r.avg), cell(r.prevAvg)]))),
     card('half', '가장 많은 곳과 원인', '누르면 자세한 화면으로 이동합니다.', el('div', { cls: 'tops' }, topRow('지역', d.top.sido, '#region', () => { S.sido = d.top.sido.name; }), topRow('발화요인', d.top.factor, '#cause', () => { S.open.add(`factor|${d.top.factor.name}`); }), topRow('화재장소', d.top.place, '#region', () => { S.sido = null; })), !d.top.sido && empty()),
     card('half', '접수 신고 처리 현황', st ? `${date(st.ymd, true)} 접수 ${num(st.rcpt)}건. 오보와 허위신고가 포함되어 화재 건수와 다릅니다.` : null,
       st ? bars(stItems.map(([name, value]) => ({ name, value, text: `${num(value)}건`, tip: [['접수 대비', st.rcpt ? pct(value / st.rcpt) : '-']] })), { id: 'status' }) : empty())));
-  if (d.daily.length) trend(line, d.daily, { metric: S.trend, ...T, date, onrange: (a, b) => { S.back ??= [S.from, S.to]; S.from = a; S.to = b; load(true); } });
+  if (d.daily.length) trend(line, points, { metric: S.trend, label: `${U.name} ${T.label}`, axis: T.axis,
+    tick: (r) => unit === 'month' ? `${r.ymd.slice(2, 4)}.${+r.ymd.slice(4, 6)}` : date(r.ymd),
+    title: (r) => daily ? date(r.ymd, true) : `${date(r.ymd)} ~ ${date(r.to)}`,
+    rows: (r) => daily ? [[T.label, r.day ? T.fmt(r.day[S.trend]) : '자료 없음'], ['7일 평균', cell(r.avg)], ['전년 7일 평균', cell(r.prevAvg)]]
+      : [['하루 평균', cell(r.avg)], ['전년 하루 평균', cell(r.prevAvg)], ['기간 합계', cell(r.sum)]],
+    onrange: (a, b) => { S.back ??= [S.from, S.to]; S.from = a; S.to = b; load(true); } });
 }
 
 function regionPage(d) {
