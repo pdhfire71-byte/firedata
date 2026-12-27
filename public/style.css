@@ -25,10 +25,11 @@ a { color:inherit; }
 .top > div { display:grid; grid-template-columns:1fr auto; align-items:end; gap:0 24px; padding-top:28px; }
 h1 { font-size:28px; font-weight:700; line-height:1.25; }
 #asof { color:#c9b8ae; font-size:14px; padding-bottom:3px; }
-nav { grid-column:1/-1; display:flex; gap:28px; margin-top:20px; }
-nav a { text-decoration:none; color:#c9b8ae; padding:10px 0 11px; border-bottom:3px solid transparent; font-size:16px; transition:color .15s,border-color .15s; }
-nav a:hover { color:#fff; }
-nav a[aria-current] { color:#fff; font-weight:600; border-color:#ec7742; }
+nav { grid-column:1/-1; display:flex; gap:10px; margin-top:18px; padding-bottom:18px; }
+nav a { display:flex; align-items:center; justify-content:center; min-width:124px; min-height:46px; padding:8px 20px; text-decoration:none; color:#fff; font-size:17px; font-weight:600; background:#46352d; border:1px solid #8a7468; border-radius:8px; transition:background-color .15s,border-color .15s; }
+nav a:hover { background:#5c473d; border-color:#c9b8ae; }
+nav a:active { background:#33261f; }
+nav a[aria-current], nav a[aria-current]:hover { background:#c94a18; border-color:#ec7742; }
 .top :focus-visible { outline-color:#fff; }
 .notice { margin:12px max(24px, calc((100% - 1152px) / 2)) 0; padding:10px 14px; background:var(--warn-bg); border-radius:6px; }
 .notice strong { margin-right:6px; }
@@ -125,7 +126,7 @@ footer { color:var(--ink2); font-size:13px; padding-bottom:28px; }
   .half,.five,.seven { grid-column:span 12; }
   .kpis { grid-template-columns:1fr 1fr; gap:8px; } .kpi { justify-content:flex-start; padding:12px; } .kpi:first-child, .kpi:last-child { grid-column:1/-1; } .kpi .v { font-size:26px; }
   .top > div,.filters,main,footer { padding-left:16px; padding-right:16px; } .notice { margin-left:16px; margin-right:16px; }
-  .top > div { grid-template-columns:1fr; padding-top:20px; } h1 { font-size:23px; } #asof { padding:4px 0 0; } nav { margin-top:10px; }
+  .top > div { grid-template-columns:1fr; padding-top:20px; } h1 { font-size:23px; } #asof { padding:4px 0 0; } nav { margin-top:14px; padding-bottom:16px; gap:8px; } nav a { flex:1; min-width:0; padding:8px 6px; }
   .card { padding:16px 14px; } dl { grid-template-columns:1fr 1fr; justify-content:stretch; }
 }
 @media (prefers-reduced-motion:reduce) { *, *::before { transition:none !important; } }
